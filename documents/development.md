@@ -157,6 +157,32 @@ Asset URLs therefore carry a version query, for example `style.css?v=20261030`. 
 
 Alternatively, purge the Cloudflare cache after deploying.
 
+### nginx
+
+By default, nginx answers unknown paths (404) and directories such as `/img/` (403) with a built-in page that shows its version. Add the following to the existing config to hide the version and send those requests to the homepage:
+
+```nginx
+# http level, or the top of a conf.d file outside any server block
+server_tokens off;
+
+# inside the HTTPS server block
+absolute_redirect off;
+error_page 403 404 = @home;
+
+# only matters if the web root is a git clone
+location ~ /\.git { return 404; }
+
+location @home {
+    add_header Cache-Control "no-store";
+    return 302 /;
+}
+```
+
+- Keep `server_tokens off`: the body of the redirect response shows the version too.
+- Use a redirect instead of falling back to `index.html`. Asset paths are relative, so serving the homepage under a nested path breaks them.
+- Use 302 instead of 301 so browsers do not remember the redirect if the path becomes a real page later.
+- Upload assets before `index.html`, because requests for missing assets are redirected as well.
+
 ## Local Checks
 
 Recommended manual checks before publishing:
